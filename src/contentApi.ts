@@ -27,12 +27,31 @@ export const wikipediaPageSchema = z
   })
   .strict();
 
+const wikipediaPagesSchema = z
+  .array(wikipediaPageSchema)
+  .refine(
+    (pages) =>
+      new Set(pages.map(({ language, pageId }) => `${language}:${pageId}`)).size === pages.length,
+    { message: "Duplicate Wikipedia page identity." },
+  );
+
+// Admin-only Person inputs: the POI Wikidata IDs its Wikipedia pages were looked up for, and those
+// pages. Optional so older clients and rows without them stay valid; visitors never receive them.
+export const personSourceContextSchema = z.object({
+  sourceContextWikidataIds: z
+    .array(z.string().regex(/^Q[1-9]\d*$/))
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Duplicate Wikidata ID." })
+    .optional(),
+  wikipediaPages: wikipediaPagesSchema.optional(),
+});
+
 export const personWriteSchema = z
   .object({
     profileVersion: z.uuid().toLowerCase(),
     wikidataId: z.string().regex(/^Q[1-9]\d*$/),
     person: publishedPersonSchema,
     generation: generationSchema,
+    ...personSourceContextSchema.shape,
   })
   .strict();
 
@@ -46,13 +65,7 @@ const catalogPoiSchema = publishedPoiSummarySchema.omit({ city: true, categoryId
     .regex(/^Q[1-9]\d*$/)
     .optional(),
   osmIds: z.array(z.string().min(1)),
-  wikipediaPages: z
-    .array(wikipediaPageSchema)
-    .refine(
-      (pages) =>
-        new Set(pages.map(({ language, pageId }) => `${language}:${pageId}`)).size === pages.length,
-      { message: "Duplicate Wikipedia page identity." },
-    ),
+  wikipediaPages: wikipediaPagesSchema,
 });
 
 export const catalogBaselineSchema = z
