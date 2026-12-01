@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { personSourceContextSchema } from "./contentApi.ts";
+import { personSourceContextSchema, relatedPeopleLinkIdsSchema } from "./contentApi.ts";
 import { publishedPersonSchema, publishedPoiDetailSchema } from "./publishedContent.ts";
 const generationSchema = z.object({
   provider: z.string(),
@@ -32,4 +32,5 @@ export const adminPeopleWikidataIdsSchema = z
 export const adminSavedStorySchema = z.object({
   detail: publishedPoiDetailSchema,
   generation: generationSchema,
+  relatedPeopleLinkIds: relatedPeopleLinkIdsSchema.optional(),
 });
