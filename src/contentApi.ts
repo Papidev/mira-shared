@@ -45,6 +45,13 @@ export const personSourceContextSchema = z.object({
   wikipediaPages: wikipediaPagesSchema.optional(),
 });
 
+// Admin-only: each Related Person's Wikipedia link IDs, keyed by Person ID, so a Related People
+// refresh of a published Story can start from the links its Story cited. Visitor reads never carry them.
+export const relatedPeopleLinkIdsSchema = z.record(
+  z.string().min(1),
+  z.array(z.string().regex(/^link-[0-9a-f]{24}$/)).min(1),
+);
+
 export const personWriteSchema = z
   .object({
     profileVersion: z.uuid().toLowerCase(),
@@ -112,6 +119,7 @@ export const storyWriteSchema = z
     detail: publishedPoiDetailSchema,
     generation: generationSchema,
     people: z.array(personWriteSchema),
+    relatedPeopleLinkIds: relatedPeopleLinkIdsSchema.optional(),
   })
   .strict()
   .refine(
@@ -121,6 +129,13 @@ export const storyWriteSchema = z
         detail.story.relatedPeople.some(({ personId }) => personId === person.id),
       ),
     { message: "Supplied profiles must uniquely belong to the Story's Related People." },
+  )
+  .refine(
+    ({ detail, relatedPeopleLinkIds = {} }) =>
+      Object.keys(relatedPeopleLinkIds).every((id) =>
+        detail.story.relatedPeople.some(({ personId }) => personId === id),
+      ),
+    { message: "Wikipedia link IDs must belong to the Story's Related People." },
   );
 
 export const catalogWriteSchema = z
