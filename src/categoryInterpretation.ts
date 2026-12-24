@@ -9,17 +9,11 @@ export const categorySchema = z.object({
 });
 export type CategoryDefinition = z.infer<typeof categorySchema>;
 
-export const expandCategorySelection = (selected: string[], definitions: CategoryDefinition[], includeParents = true) => {
-  const expanded = [...new Set(selected.flatMap((id) => [
-    id,
-    ...(definitions.some((category) => category.parent === id && selected.includes(category.id))
-      ? []
-      : definitions.filter((category) => category.parent === id).map((category) => category.id)),
-  ]))];
-  return includeParents ? [...new Set([...expanded, ...definitions
-    .filter((category) => category.parent && expanded.includes(category.id))
-    .map((category) => category.parent!)])] : expanded;
-};
+// A parent never implies its children; a child always implies its parent.
+export const expandCategorySelection = (selected: string[], definitions: CategoryDefinition[]) => [...new Set([
+  ...selected,
+  ...definitions.filter((category) => category.parent && selected.includes(category.id)).map((category) => category.parent!),
+])];
 
 export const derivePoiCategories = (
   types: Array<{ id: string }>,
@@ -28,7 +22,7 @@ export const derivePoiCategories = (
   name: string,
 ) => {
   const valid = new Set(definitions.map(({ id }) => id));
-  const categories = expandCategorySelection(types.flatMap(({ id }) => mappings[id] ?? []), definitions, false)
+  const categories = [...new Set(types.flatMap(({ id }) => mappings[id] ?? []))]
     .filter((id) => valid.has(id));
   if (categories.includes("Churches & cathedrals") &&
     categories.some((id) => ["Church", "Basilica", "Cathedral"].includes(id))) {
